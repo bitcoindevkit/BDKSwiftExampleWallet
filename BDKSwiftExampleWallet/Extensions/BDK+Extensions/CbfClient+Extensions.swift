@@ -23,14 +23,12 @@ extension CbfClient {
     ) -> (client: CbfClient, node: CbfNode) {
         do {
             let network = wallet.network()
-            let dataDir = Constants.Config.Kyoto.dbPath
             print(
-                "[Kyoto] Preparing CBF components – network: \(network), dataDir: \(dataDir), peers: \(peers.count), scanType: \(scanType)"
+                "[Kyoto] Preparing CBF components – network: \(network), peers: \(peers.count), scanType: \(scanType)"
             )
 
             let components = try CbfBuilder()
                 .scanType(scanType: scanType)
-                .dataDir(dataDir: dataDir)
                 .peers(peers: peers)
                 .build(wallet: wallet)
 
@@ -48,26 +46,23 @@ extension CbfClient {
         let id = ObjectIdentifier(self)
 
         let task = Task { [self] in
+            var chainHeight: UInt32 = 0
+            // Height just below the first filter checked, used as the baseline for progress.
+            var scanStartHeight: UInt32?
+            var lastPostedPercent: Int?
             while true {
                 if Task.isCancelled { break }
                 do {
                     let info = try await self.nextInfo()
                     CbfClient.monitoringTasksQueue.sync { Self.lastInfoAt[id] = Date() }
                     switch info {
-                    case .progress(let chainHeight, let filtersDownloadedPercent):
+                    case .newChainHeight(let height):
+                        chainHeight = height
                         await MainActor.run {
-                            NotificationCenter.default.post(
-                                name: NSNotification.Name("KyotoProgressUpdate"),
-                                object: nil,
-                                userInfo: [
-                                    "progress": filtersDownloadedPercent,
-                                    "height": Int(chainHeight),
-                                ]
-                            )
                             NotificationCenter.default.post(
                                 name: NSNotification.Name("KyotoChainHeightUpdate"),
                                 object: nil,
-                                userInfo: ["height": Int(chainHeight)]
+                                userInfo: ["height": Int(height)]
                             )
                             NotificationCenter.default.post(
                                 name: NSNotification.Name("KyotoConnectionUpdate"),
@@ -75,6 +70,29 @@ extension CbfClient {
                                 userInfo: ["connected": true]
                             )
                         }
+                    case .filterAdded(let height):
+                        let startHeight = scanStartHeight ?? (height > 0 ? height - 1 : 0)
+                        scanStartHeight = startHeight
+                        guard chainHeight > startHeight else { break }
+                        let total = chainHeight - startHeight
+                        let done = min(height > startHeight ? height - startHeight : 0, total)
+                        let percent = Float(done) / Float(total) * 100
+                        // A filter is checked for every block, so only post whole-percent changes.
+                        guard Int(percent) != lastPostedPercent else { break }
+                        lastPostedPercent = Int(percent)
+                        let tipHeight = chainHeight
+                        await MainActor.run {
+                            NotificationCenter.default.post(
+                                name: NSNotification.Name("KyotoProgressUpdate"),
+                                object: nil,
+                                userInfo: [
+                                    "progress": percent,
+                                    "height": Int(tipHeight),
+                                ]
+                            )
+                        }
+                    case .cfHeadersAdded(_):
+                        break
                     case .blockReceived(_):
                         await MainActor.run {
                             NotificationCenter.default.post(

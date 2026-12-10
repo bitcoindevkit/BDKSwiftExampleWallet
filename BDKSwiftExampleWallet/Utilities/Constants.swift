@@ -116,16 +116,13 @@ struct Constants {
     }
 
     struct Config {
+        /// Matches the `bdk-swift` default lookahead.
+        static let defaultWalletLookahead: UInt32 = 25
+
         struct Kyoto {
-            static let dbDirectoryName = "kyoto"
-
-            static var dbDirectoryURL: URL {
-                URL.walletDataDirectoryURL.appendingPathComponent(dbDirectoryName)
-            }
-
-            static var dbPath: String {
-                dbDirectoryURL.path
-            }
+            /// Kyoto recovery only finds a payment whose index is within the wallet's lookahead
+            /// of the last index revealed by an earlier block, so the lookahead is the gap limit.
+            static let recoveryLookahead: UInt32 = 1_000
 
             static func getDefaultPeer(for network: Network) -> String {
                 switch network {
