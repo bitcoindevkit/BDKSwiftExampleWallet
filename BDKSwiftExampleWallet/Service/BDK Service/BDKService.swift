@@ -53,17 +53,12 @@ extension BlockchainClient {
                 throw WalletError.walletNotFound
             }
 
-            try FileManager.default.ensureDirectoryExists(at: Constants.Config.Kyoto.dbDirectoryURL)
-
             let scanType: ScanType
             if BDKService.shared.needsFullScanOfWallet() {
                 let addressType = BDKService.shared.getAddressType()
                 let checkpoint: RecoveryPoint =
                     addressType == .bip86 ? .taprootActivation : .segwitActivation
-                scanType = .recovery(
-                    usedScriptIndex: 1000,
-                    checkpoint: checkpoint
-                )
+                scanType = .recovery(checkpoint: checkpoint)
             } else {
                 scanType = .sync
             }
@@ -304,6 +299,12 @@ final class BDKService {
         return localOutputs
     }
 
+    private var walletLookahead: UInt32 {
+        clientType == .kyoto
+            ? Constants.Config.Kyoto.recoveryLookahead
+            : Constants.Config.defaultWalletLookahead
+    }
+
     func createWallet(words: String?) throws {
         self.persister = try Persister.createConnection()
         guard let persister = persister else {
@@ -357,7 +358,8 @@ final class BDKService {
             descriptor: descriptor,
             changeDescriptor: changeDescriptor,
             network: network,
-            persister: persister
+            persister: persister,
+            lookahead: walletLookahead
         )
         self.wallet = wallet
     }
@@ -415,7 +417,8 @@ final class BDKService {
             descriptor: descriptor,
             changeDescriptor: changeDescriptor,
             network: network,
-            persister: persister
+            persister: persister,
+            lookahead: walletLookahead
         )
         self.wallet = wallet
     }
@@ -466,7 +469,8 @@ final class BDKService {
             descriptor: descriptor,
             changeDescriptor: changeDescriptor,
             network: network,
-            persister: persister
+            persister: persister,
+            lookahead: walletLookahead
         )
         self.wallet = wallet
     }
@@ -487,7 +491,8 @@ final class BDKService {
                 descriptor: descriptor,
                 changeDescriptor: changeDescriptor,
                 network: self.network,
-                persister: persister
+                persister: persister,
+                lookahead: walletLookahead
             )
             self.wallet = wallet
         } else {
@@ -498,7 +503,8 @@ final class BDKService {
                 let wallet = try Wallet.load(
                     descriptor: descriptor,
                     changeDescriptor: changeDescriptor,
-                    persister: persister
+                    persister: persister,
+                    lookahead: walletLookahead
                 )
                 self.wallet = wallet
             } catch is LoadWithPersistError {
@@ -511,7 +517,8 @@ final class BDKService {
                     descriptor: descriptor,
                     changeDescriptor: changeDescriptor,
                     network: self.network,
-                    persister: persister
+                    persister: persister,
+                    lookahead: walletLookahead
                 )
                 self.wallet = wallet
             }
