@@ -13,7 +13,7 @@ struct ReceiveView: View {
     @Bindable var viewModel: ReceiveViewModel
     @State private var isCopied = false
     @State private var showCheckmark = false
-    // Read from this view's own height so it follows folds and rotation.
+    // Read from the sheet's height so it follows folds and rotation.
     @State private var isSmallDevice = false
 
     var body: some View {
@@ -106,9 +106,7 @@ struct ReceiveView: View {
             }
 
         }
-        .onGeometryChange(for: Bool.self) { proxy in
-            proxy.size.height < .compactContainerHeight
-        } action: { isShort in
+        .onContainerHeight(below: .compactContainerHeight) { isShort in
             isSmallDevice = isShort
         }
         .alert(isPresented: $viewModel.showingReceiveViewErrorAlert) {

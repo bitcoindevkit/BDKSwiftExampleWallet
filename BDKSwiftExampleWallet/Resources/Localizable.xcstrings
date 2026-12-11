@@ -215,6 +215,22 @@
         }
       }
     },
+    "%@ confirmed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ confirmé"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ confirmado"
+          }
+        }
+      }
+    },
     "%@ sats" : {
       "localizations" : {
         "fr" : {
@@ -243,6 +259,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@taxa em sats"
+          }
+        }
+      }
+    },
+    "%@ total" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ total"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ total"
           }
         }
       }
@@ -634,22 +666,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Endereço de verificação do Coldcard"
-          }
-        }
-      }
-    },
-    "confirmed" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "confirmé"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "confirmado"
           }
         }
       }
@@ -1646,22 +1662,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Para"
-          }
-        }
-      }
-    },
-    "total" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "total"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "total"
           }
         }
       }

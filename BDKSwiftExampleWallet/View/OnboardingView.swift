@@ -17,7 +17,9 @@ struct OnboardingView: View {
     @State private var showingScanner = false
     let pasteboard = UIPasteboard.general
     @State private var animateContent = false
-    private static let compactHeight: CGFloat = 600
+    // Compact sizes on a short scene (iPhone SE, iPhone Duo), read from the
+    // scene's height so it follows folds and rotation.
+    @State private var isSmallDevice = false
     private static let scrollContentID = "scrollContent"
 
     var body: some View {
@@ -78,9 +80,6 @@ struct OnboardingView: View {
                 // open or closed, large text), so the top buttons and
                 // Create Wallet always stay on screen.
                 GeometryReader { geometry in
-                    // Compact sizes when the space left for the middle is short (iPhone SE,
-                    // iPhone Duo), read from this scene rather than the device's screen.
-                    let isSmallDevice = geometry.size.height < Self.compactHeight
                     ScrollViewReader { scrollProxy in
                         ScrollView {
                             VStack {
@@ -196,16 +195,23 @@ struct OnboardingView: View {
                                         }
                                     } label: {
                                         HStack(spacing: 4) {
+                                            // One line, shrinking only when the
+                                            // text is too wide for the screen.
                                             Text(viewModel.selectedAddressType.displayName)
+                                                .lineLimit(1)
+                                                .minimumScaleFactor(0.5)
                                             Image(systemName: "chevron.up.chevron.down")
                                                 .font(.footnote.weight(.medium))
                                         }
-                                        .fixedSize()
                                         // Same height as the system pickers above it.
                                         .padding(.vertical, 6)
+                                        .padding(.horizontal)
                                     }
                                     .tint(.primary)
                                     .accessibilityLabel("Select Address Type")
+                                    .accessibilityValue(
+                                        viewModel.selectedAddressType.displayName
+                                    )
                                     .opacity(animateContent ? 1 : 0)
                                     .animation(
                                         .easeOut(duration: 0.5).delay(1.5),
@@ -280,6 +286,9 @@ struct OnboardingView: View {
                     value: animateContent
                 )
             }
+        }
+        .onContainerHeight(below: .compactContainerHeight) { isShort in
+            isSmallDevice = isShort
         }
         .alert(isPresented: $showingOnboardingViewErrorAlert) {
             Alert(

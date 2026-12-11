@@ -130,9 +130,7 @@ struct SettingsView: View {
             .padding(.top, 40.0)
 
         }
-        .onGeometryChange(for: Bool.self) { proxy in
-            proxy.size.height < 750
-        } action: { isShort in
+        .onContainerHeight(below: .compactContainerHeight) { isShort in
             isShortContainer = isShort
         }
         .sheet(isPresented: $isSeedPresented) {
