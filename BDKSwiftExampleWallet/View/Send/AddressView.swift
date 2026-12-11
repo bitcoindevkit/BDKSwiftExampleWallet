@@ -147,6 +147,7 @@ struct CustomScannerView: View {
     let codeTypes: [AVMetadataObject.ObjectType]
     let completion: (Result<ScanResult, ScanError>) -> Void
     let pasteAction: () -> Void
+    var pasteTitle: LocalizedStringKey = "Paste Address"
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -183,7 +184,7 @@ struct CustomScannerView: View {
                 Button {
                     pasteAction()
                 } label: {
-                    Text("Paste Address")
+                    Text(pasteTitle)
                         .padding()
                         .foregroundStyle(Color(uiColor: .label))
                         .background(Color(uiColor: .systemBackground).opacity(0.5))

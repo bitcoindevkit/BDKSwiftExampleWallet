@@ -32,6 +32,9 @@ extension View {
     /// The height is measured edge to edge: the whole scene, or the whole sheet,
     /// including what lies under the status bar, navigation bars and toolbars.
     /// It follows folds, rotation and window resizing, unlike the device's screen.
+    ///
+    /// The answer arrives through `action` after the first layout. A screen whose
+    /// first frame depends on it reads `GeometryProxy.containerHeight` in its body.
     func onContainerHeight(
         below limit: CGFloat,
         perform action: @escaping (Bool) -> Void
@@ -45,6 +48,17 @@ extension View {
                 }
                 .ignoresSafeArea()
         }
+    }
+}
+
+extension GeometryProxy {
+    /// The height of the container around a view that fills it, measured edge to
+    /// edge: the whole scene, or the whole sheet, including its safe area.
+    ///
+    /// Read in a `GeometryReader` at the root of a screen, this is known during the
+    /// first layout, so nothing is drawn at the wrong size first.
+    var containerHeight: CGFloat {
+        size.height + safeAreaInsets.top + safeAreaInsets.bottom
     }
 }
 

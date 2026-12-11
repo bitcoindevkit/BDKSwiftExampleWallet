@@ -13,10 +13,16 @@ struct ReceiveView: View {
     @Bindable var viewModel: ReceiveViewModel
     @State private var isCopied = false
     @State private var showCheckmark = false
-    // Read from the sheet's height so it follows folds and rotation.
-    @State private var isSmallDevice = false
 
     var body: some View {
+        // The sheet's height is read here, not kept in state, so the first frame
+        // is already compact on a short sheet. It follows folds and rotation.
+        GeometryReader { sheet in
+            content(isSmallDevice: sheet.containerHeight < .compactContainerHeight)
+        }
+    }
+
+    private func content(isSmallDevice: Bool) -> some View {
 
         ZStack {
             Color(uiColor: .systemBackground)
@@ -105,9 +111,6 @@ struct ReceiveView: View {
                 viewModel.getAddress()
             }
 
-        }
-        .onContainerHeight(below: .compactContainerHeight) { isShort in
-            isSmallDevice = isShort
         }
         .alert(isPresented: $viewModel.showingReceiveViewErrorAlert) {
             Alert(

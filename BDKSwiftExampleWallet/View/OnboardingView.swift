@@ -17,12 +17,18 @@ struct OnboardingView: View {
     @State private var showingScanner = false
     let pasteboard = UIPasteboard.general
     @State private var animateContent = false
-    // Compact sizes on a short scene (iPhone SE, iPhone Duo), read from the
-    // scene's height so it follows folds and rotation.
-    @State private var isSmallDevice = false
     private static let scrollContentID = "scrollContent"
 
     var body: some View {
+        // Compact sizes on a short scene (iPhone SE, iPhone Duo). The scene's
+        // height is read here, not kept in state, so the first frame is already
+        // the right size. It follows folds and rotation.
+        GeometryReader { scene in
+            content(isSmallDevice: scene.containerHeight < .compactContainerHeight)
+        }
+    }
+
+    private func content(isSmallDevice: Bool) -> some View {
         ZStack {
             Color(uiColor: .systemBackground)
                 .ignoresSafeArea()
@@ -287,9 +293,6 @@ struct OnboardingView: View {
                 )
             }
         }
-        .onContainerHeight(below: .compactContainerHeight) { isShort in
-            isSmallDevice = isShort
-        }
         .alert(isPresented: $showingOnboardingViewErrorAlert) {
             Alert(
                 title: Text("Onboarding Error"),
@@ -315,8 +318,19 @@ struct OnboardingView: View {
                         showingScanner = false
                     }
                 },
-                pasteAction: {}
+                pasteAction: {
+                    if let clipboardContent = UIPasteboard.general.string,
+                        !clipboardContent.isEmpty
+                    {
+                        viewModel.words = clipboardContent
+                        showingScanner = false
+                    }
+                },
+                pasteTitle: "Paste"
             )
+            // A sheet has no status bar above it, so this keeps the close
+            // button clear of the sheet's rounded corner.
+            .safeAreaPadding(.top, 34)
         }
         .onAppear {
             withAnimation {
