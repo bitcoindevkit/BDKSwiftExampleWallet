@@ -25,9 +25,8 @@ class WalletViewModel {
     var inspectedScripts: UInt64 = 0
     var price: Double = 0.00
     var progress: Float = 0.0
-    var recentTransactions: [CanonicalTx] {
-        let maxTransactions = UIScreen.main.isPhoneSE ? 4 : 5
-        return Array(transactions.prefix(maxTransactions))
+    func recentTransactions(limit: Int) -> [CanonicalTx] {
+        Array(transactions.prefix(limit))
     }
     var satsPrice: Double {
         let usdValue = Double(balanceTotal).valueInUSD(price: price)

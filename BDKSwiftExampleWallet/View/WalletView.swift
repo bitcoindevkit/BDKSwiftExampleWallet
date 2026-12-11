@@ -20,6 +20,8 @@ struct WalletView: View {
     @State private var showReceiveView = false
     @State private var showSettingsView = false
     @State private var showingFormatMenu = false
+    // Read from this view's own height so it follows folds and rotation.
+    @State private var isShortContainer = false
 
     var body: some View {
 
@@ -66,7 +68,9 @@ struct WalletView: View {
 
                         TransactionListView(
                             viewModel: .init(),
-                            transactions: viewModel.recentTransactions,
+                            transactions: viewModel.recentTransactions(
+                                limit: isShortContainer ? 4 : 5
+                            ),
                             walletSyncState: viewModel.walletSyncState,
                             format: balanceFormat,
                             fiatPrice: viewModel.price
@@ -136,6 +140,11 @@ struct WalletView: View {
                 if newValue > 0 {
                     kyotoLastHeight = Int(newValue)
                 }
+            }
+            .onGeometryChange(for: Bool.self) { proxy in
+                proxy.size.height < .compactContainerHeight
+            } action: { isShort in
+                isShortContainer = isShort
             }
 
         }

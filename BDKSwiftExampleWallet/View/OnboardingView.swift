@@ -16,10 +16,9 @@ struct OnboardingView: View {
     @State private var showingImportView = false
     @State private var showingScanner = false
     let pasteboard = UIPasteboard.general
-    var isSmallDevice: Bool {
-        UIScreen.main.isPhoneSE
-    }
     @State private var animateContent = false
+    private static let compactHeight: CGFloat = 600
+    private static let scrollContentID = "scrollContent"
 
     var body: some View {
         ZStack {
@@ -75,120 +74,183 @@ struct OnboardingView: View {
                 }
                 .padding()
 
-                Spacer()
+                // The middle scrolls when the scene is too short (iPhone Duo
+                // open or closed, large text), so the top buttons and
+                // Create Wallet always stay on screen.
+                GeometryReader { geometry in
+                    // Compact sizes when the space left for the middle is short (iPhone SE,
+                    // iPhone Duo), read from this scene rather than the device's screen.
+                    let isSmallDevice = geometry.size.height < Self.compactHeight
+                    ScrollViewReader { scrollProxy in
+                        ScrollView {
+                            VStack {
+                                Spacer()
 
-                VStack(spacing: isSmallDevice ? 5 : 25) {
-                    Image(systemName: "bitcoinsign.circle")
-                        .resizable()
-                        .foregroundStyle(.secondary)
-                        .frame(
-                            width: isSmallDevice ? 40 : 100,
-                            height: isSmallDevice ? 40 : 100,
-                            alignment: .center
-                        )
-                        .scaleEffect(animateContent ? 1 : 0)
-                        .opacity(animateContent ? 1 : 0)
-                        .animation(
-                            .spring(response: 0.6, dampingFraction: 0.5, blendDuration: 0.6),
-                            value: animateContent
-                        )
+                                VStack(spacing: isSmallDevice ? 5 : 25) {
+                                    Image(systemName: "bitcoinsign.circle")
+                                        .resizable()
+                                        .foregroundStyle(.secondary)
+                                        .frame(
+                                            width: isSmallDevice ? 40 : 100,
+                                            height: isSmallDevice ? 40 : 100,
+                                            alignment: .center
+                                        )
+                                        .scaleEffect(animateContent ? 1 : 0)
+                                        .opacity(animateContent ? 1 : 0)
+                                        .animation(
+                                            .spring(
+                                                response: 0.6,
+                                                dampingFraction: 0.5,
+                                                blendDuration: 0.6
+                                            ),
+                                            value: animateContent
+                                        )
 
-                    Text("powered by BDK")
-                        .foregroundStyle(
-                            LinearGradient(
-                                gradient: Gradient(colors: [.secondary, .primary]),
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .fontWidth(.expanded)
-                        .fontWeight(.medium)
-                        .multilineTextAlignment(.center)
-                        .padding()
-                        .opacity(animateContent ? 1 : 0)
-                        .animation(.easeOut(duration: 0.5).delay(0.6), value: animateContent)
-                }
-                .padding()
+                                    Text("powered by BDK")
+                                        .foregroundStyle(
+                                            LinearGradient(
+                                                gradient: Gradient(colors: [.secondary, .primary]),
+                                                startPoint: .topLeading,
+                                                endPoint: .bottomTrailing
+                                            )
+                                        )
+                                        .fontWidth(.expanded)
+                                        .fontWeight(.medium)
+                                        .multilineTextAlignment(.center)
+                                        .padding()
+                                        .opacity(animateContent ? 1 : 0)
+                                        .animation(
+                                            .easeOut(duration: 0.5).delay(0.6),
+                                            value: animateContent
+                                        )
+                                }
+                                .padding(.horizontal)
+                                .padding(.vertical, isSmallDevice ? 0 : nil)
 
-                Group {
-                    Picker("Network", selection: $viewModel.selectedNetwork) {
-                        Text("Signet").tag(Network.signet)
-                        Text("Testnet").tag(Network.testnet)
-                        Text("Testnet4").tag(Network.testnet4)
-                    }
-                    .pickerStyle(.automatic)
-                    .tint(.primary)
-                    .accessibilityLabel("Select Bitcoin Network")
-                    .opacity(animateContent ? 1 : 0)
-                    .animation(.easeOut(duration: 0.5).delay(1.5), value: animateContent)
-
-                    Picker("Client", selection: $viewModel.selectedClientType) {
-                        Text("Esplora").tag(BlockchainClientType.esplora)
-                        if viewModel.selectedNetwork == .signet {
-                            Text("Kyoto").tag(BlockchainClientType.kyoto)
-                        }
-                    }
-                    .pickerStyle(.automatic)
-                    .tint(.primary)
-                    .accessibilityLabel("Select Client Type")
-                    .opacity(animateContent ? 1 : 0)
-                    .animation(.easeOut(duration: 0.5).delay(1.5), value: animateContent)
-
-                    if viewModel.selectedClientType == .esplora {
-                        Picker("Esplora Server", selection: $viewModel.selectedURL) {
-                            ForEach(viewModel.availableURLs, id: \.self) { url in
-                                Text(
-                                    url.replacingOccurrences(
-                                        of: "https://",
-                                        with: ""
-                                    ).replacingOccurrences(
-                                        of: "http://",
-                                        with: ""
+                                Group {
+                                    Picker("Network", selection: $viewModel.selectedNetwork) {
+                                        Text("Signet").tag(Network.signet)
+                                        Text("Testnet").tag(Network.testnet)
+                                        Text("Testnet4").tag(Network.testnet4)
+                                    }
+                                    .pickerStyle(.automatic)
+                                    .tint(.primary)
+                                    .accessibilityLabel("Select Bitcoin Network")
+                                    .opacity(animateContent ? 1 : 0)
+                                    .animation(
+                                        .easeOut(duration: 0.5).delay(1.5),
+                                        value: animateContent
                                     )
-                                )
-                                .tag(url)
+
+                                    Picker("Client", selection: $viewModel.selectedClientType) {
+                                        Text("Esplora").tag(BlockchainClientType.esplora)
+                                        if viewModel.selectedNetwork == .signet {
+                                            Text("Kyoto").tag(BlockchainClientType.kyoto)
+                                        }
+                                    }
+                                    .pickerStyle(.automatic)
+                                    .tint(.primary)
+                                    .accessibilityLabel("Select Client Type")
+                                    .opacity(animateContent ? 1 : 0)
+                                    .animation(
+                                        .easeOut(duration: 0.5).delay(1.5),
+                                        value: animateContent
+                                    )
+
+                                    if viewModel.selectedClientType == .esplora {
+                                        Picker("Esplora Server", selection: $viewModel.selectedURL)
+                                        {
+                                            ForEach(viewModel.availableURLs, id: \.self) { url in
+                                                Text(
+                                                    url.replacingOccurrences(
+                                                        of: "https://",
+                                                        with: ""
+                                                    ).replacingOccurrences(
+                                                        of: "http://",
+                                                        with: ""
+                                                    )
+                                                )
+                                                .tag(url)
+                                            }
+                                        }
+                                        .pickerStyle(.automatic)
+                                        .tint(.primary)
+                                        .opacity(animateContent ? 1 : 0)
+                                        .animation(
+                                            .easeOut(duration: 0.5).delay(1.5),
+                                            value: animateContent
+                                        )
+                                    }
+
+                                    // The system menu picker wraps "BIP86 (Taproot)" onto two
+                                    // lines in a wide scene (the open iPhone Duo), so this one
+                                    // draws the same label itself, on one line.
+                                    Menu {
+                                        Picker(
+                                            "Address Type",
+                                            selection: $viewModel.selectedAddressType
+                                        ) {
+                                            ForEach(AddressType.allCases, id: \.self) { type in
+                                                Text(type.displayName).tag(type)
+                                            }
+                                        }
+                                    } label: {
+                                        HStack(spacing: 4) {
+                                            Text(viewModel.selectedAddressType.displayName)
+                                            Image(systemName: "chevron.up.chevron.down")
+                                                .font(.footnote.weight(.medium))
+                                        }
+                                        .fixedSize()
+                                        // Same height as the system pickers above it.
+                                        .padding(.vertical, 6)
+                                    }
+                                    .tint(.primary)
+                                    .accessibilityLabel("Select Address Type")
+                                    .opacity(animateContent ? 1 : 0)
+                                    .animation(
+                                        .easeOut(duration: 0.5).delay(1.5),
+                                        value: animateContent
+                                    )
+                                }
+
+                                if !viewModel.words.isEmpty {
+                                    if viewModel.isDescriptor || viewModel.isXPub {
+                                        Text(viewModel.words)
+                                            .font(.system(.caption, design: .monospaced))
+                                            .lineLimit(1)
+                                            .truncationMode(.middle)
+                                            .padding()
+                                    } else {
+                                        SeedPhraseView(
+                                            words: viewModel.wordArray,
+                                            preferredWordsPerRow: 2,
+                                            usePaging: true,
+                                            wordsPerPage: 4
+                                        )
+                                        .frame(
+                                            height: isSmallDevice ? 150 : 200
+                                        )
+                                        .padding()
+                                    }
+                                }
+
+                                Spacer()
+                            }
+                            .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+                            .id(Self.scrollContentID)
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .onChange(of: viewModel.words) { _, words in
+                            // Bring the pasted or scanned words, at the end of the
+                            // middle, into view when it is too short to show them.
+                            if !words.isEmpty {
+                                withAnimation {
+                                    scrollProxy.scrollTo(Self.scrollContentID, anchor: .bottom)
+                                }
                             }
                         }
-                        .pickerStyle(.automatic)
-                        .tint(.primary)
-                        .opacity(animateContent ? 1 : 0)
-                        .animation(.easeOut(duration: 0.5).delay(1.5), value: animateContent)
-                    }
-
-                    Picker("Address Type", selection: $viewModel.selectedAddressType) {
-                        ForEach(AddressType.allCases, id: \.self) { type in
-                            Text(type.displayName).tag(type)
-                        }
-                    }
-                    .pickerStyle(.automatic)
-                    .tint(.primary)
-                    .accessibilityLabel("Select Address Type")
-                    .opacity(animateContent ? 1 : 0)
-                    .animation(.easeOut(duration: 0.5).delay(1.5), value: animateContent)
-                }
-
-                if !viewModel.words.isEmpty {
-                    if viewModel.isDescriptor || viewModel.isXPub {
-                        Text(viewModel.words)
-                            .font(.system(.caption, design: .monospaced))
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                            .padding()
-                    } else {
-                        SeedPhraseView(
-                            words: viewModel.wordArray,
-                            preferredWordsPerRow: 2,
-                            usePaging: true,
-                            wordsPerPage: 4
-                        )
-                        .frame(
-                            height: isSmallDevice ? 150 : 200
-                        )
-                        .padding()
                     }
                 }
-
-                Spacer()
 
                 Button(action: {
                     viewModel.createWallet()

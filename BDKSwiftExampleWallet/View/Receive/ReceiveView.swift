@@ -13,9 +13,8 @@ struct ReceiveView: View {
     @Bindable var viewModel: ReceiveViewModel
     @State private var isCopied = false
     @State private var showCheckmark = false
-    var isSmallDevice: Bool {
-        UIScreen.main.isPhoneSE
-    }
+    // Read from this view's own height so it follows folds and rotation.
+    @State private var isSmallDevice = false
 
     var body: some View {
 
@@ -106,6 +105,11 @@ struct ReceiveView: View {
                 viewModel.getAddress()
             }
 
+        }
+        .onGeometryChange(for: Bool.self) { proxy in
+            proxy.size.height < .compactContainerHeight
+        } action: { isShort in
+            isSmallDevice = isShort
         }
         .alert(isPresented: $viewModel.showingReceiveViewErrorAlert) {
             Alert(

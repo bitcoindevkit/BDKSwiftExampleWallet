@@ -15,9 +15,12 @@ struct SettingsView: View {
     @State private var isSeedPresented = false
     @State private var showingDeleteSeedConfirmation = false
     @State private var showingShowSeedConfirmation = false
-    var isSmallDevice: Bool {
-        UIScreen.main.isPhoneSE
-    }
+    // The recovery sheet's medium detent is too short for the seed grid on a
+    // short scene (iPhone SE, iPhone Duo), so those get the large detent only.
+    @State private var isShortContainer = false
+    // Kept here so redrawing this view (on resize or a sync update) does not
+    // replace the sheet's model with an empty one.
+    @State private var walletRecoveryViewModel = WalletRecoveryViewModel()
     private var isKyotoClient: Bool {
         viewModel.bdkClient.getClientType() == .kyoto
     }
@@ -127,9 +130,14 @@ struct SettingsView: View {
             .padding(.top, 40.0)
 
         }
+        .onGeometryChange(for: Bool.self) { proxy in
+            proxy.size.height < 750
+        } action: { isShort in
+            isShortContainer = isShort
+        }
         .sheet(isPresented: $isSeedPresented) {
-            WalletRecoveryView(viewModel: .init())
-                .presentationDetents(isSmallDevice ? [.large] : [.medium, .large])
+            WalletRecoveryView(viewModel: walletRecoveryViewModel)
+                .presentationDetents(isShortContainer ? [.large] : [.medium, .large])
                 .presentationDragIndicator(.visible)
         }
         .alert(

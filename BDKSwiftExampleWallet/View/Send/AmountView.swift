@@ -13,9 +13,11 @@ struct AmountView: View {
     @Binding var navigationPath: NavigationPath
     @State var numpadAmount = "0"
     let address: String
-    var isSmallDevice: Bool {
-        UIScreen.main.isPhoneSE
-    }
+
+    // Three keys plus two half-key gaps across; four keys plus three gaps down.
+    private static let numpadRowSpacingRatio: CGFloat = 0.1
+    private static let numpadColumnUnits: CGFloat = 4
+    private static let numpadRowUnits: CGFloat = 4 + 3 * numpadRowSpacingRatio
 
     var body: some View {
 
@@ -30,38 +32,46 @@ struct AmountView: View {
                         .contentTransition(.numericText())
                         .animation(.default, value: numpadAmount)
                     if let balance = viewModel.balanceTotal {
-                        HStack(spacing: 2) {
-                            Text(balance.delimiter)
-                            Text("total")
-                        }
-                        .fontWeight(.semibold)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        Text("\(balance.delimiter) total")
+                            .fontWeight(.semibold)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
                     }
                     if let balance = viewModel.balanceConfirmed {
-                        HStack(spacing: 2) {
-                            Text(balance.delimiter)
-                            Text("confirmed")
-                        }
-                        .fontWeight(.semibold)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        Text("\(balance.delimiter) confirmed")
+                            .fontWeight(.semibold)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
                     }
                 }
+                // Sized before the pad so the balance lines keep their full
+                // size and only shrink when the text itself is too wide.
+                .layoutPriority(2)
 
                 GeometryReader { geometry in
-                    let buttonDivider: CGFloat = isSmallDevice ? 5 : 4
-                    let buttonSize = geometry.size.width / buttonDivider
-                    let spacingDivider: CGFloat = isSmallDevice ? 12 : 10
-                    VStack(spacing: buttonSize / spacingDivider) {
+                    // Size keys from both dimensions so all four rows fit
+                    // in whatever space the scene gives the pad.
+                    let buttonSize = min(
+                        geometry.size.width / Self.numpadColumnUnits,
+                        geometry.size.height / Self.numpadRowUnits
+                    )
+                    VStack(spacing: buttonSize * Self.numpadRowSpacingRatio) {
                         numpadRow(["1", "2", "3"], buttonSize: buttonSize)
                         numpadRow(["4", "5", "6"], buttonSize: buttonSize)
                         numpadRow(["7", "8", "9"], buttonSize: buttonSize)
                         numpadRow([" ", "0", "<"], buttonSize: buttonSize)
                     }
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .frame(height: isSmallDevice ? 200 : 300)
+                .aspectRatio(
+                    Self.numpadColumnUnits / Self.numpadRowUnits,
+                    contentMode: .fit
+                )
+                .layoutPriority(1)
 
                 Spacer()
 
