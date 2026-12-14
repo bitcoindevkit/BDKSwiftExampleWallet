@@ -7,6 +7,7 @@
 
 import BitcoinDevKit
 import BitcoinUI
+import CodeScanner
 import SwiftUI
 
 struct OnboardingView: View {
@@ -307,23 +308,13 @@ struct OnboardingView: View {
             CustomScannerView(
                 codeTypes: [.qr],
                 completion: { result in
-                    switch result {
-                    case .success(let result):
-                        viewModel.words = result.string
-                        showingScanner = false
-                    case .failure(let error):
-                        viewModel.onboardingViewError = .generic(
-                            message: error.localizedDescription
-                        )
-                        showingScanner = false
-                    }
+                    finishScanning(with: result.map(\.string))
                 },
                 pasteAction: {
                     if let clipboardContent = UIPasteboard.general.string,
                         !clipboardContent.isEmpty
                     {
-                        viewModel.words = clipboardContent
-                        showingScanner = false
+                        finishScanning(with: .success(clipboardContent))
                     }
                 },
                 pasteTitle: "Paste"
@@ -339,6 +330,23 @@ struct OnboardingView: View {
         }
         .onReceive(viewModel.$onboardingViewError) { error in
             showingOnboardingViewErrorAlert = (error != nil)
+        }
+    }
+
+    /// Takes the scanner sheet's result, from the camera or from Paste, and closes
+    /// the sheet. Only the first result counts: the camera keeps scanning until
+    /// the sheet has gone, and a late scan must not replace what was accepted.
+    private func finishScanning(with result: Result<String, ScanError>) {
+        guard showingScanner else { return }
+        showingScanner = false
+
+        switch result {
+        case .success(let words):
+            viewModel.words = words
+        case .failure(let error):
+            viewModel.onboardingViewError = .generic(
+                message: error.localizedDescription
+            )
         }
     }
 }
