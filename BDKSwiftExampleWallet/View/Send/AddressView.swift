@@ -147,53 +147,53 @@ struct CustomScannerView: View {
     let codeTypes: [AVMetadataObject.ObjectType]
     let completion: (Result<ScanResult, ScanError>) -> Void
     let pasteAction: () -> Void
+    var pasteTitle: LocalizedStringKey = "Paste Address"
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .top) {
-                CodeScannerView(
-                    codeTypes: codeTypes,
-                    shouldVibrateOnSuccess: true,
-                    completion: completion
-                )
-                .edgesIgnoringSafeArea(.all)
+        ZStack(alignment: .top) {
+            // Only the camera fills the whole screen. The buttons stay inside the
+            // safe area, which moves with folds, rotation and the status bar.
+            CodeScannerView(
+                codeTypes: codeTypes,
+                shouldVibrateOnSuccess: true,
+                completion: completion
+            )
+            .ignoresSafeArea()
 
-                VStack {
-                    HStack {
-                        Button {
-                            dismiss()
-                        } label: {
-                            Image(systemName: "xmark")
-                                .foregroundStyle(.white)
-                                .font(.system(size: 20, weight: .bold))
-                                .frame(width: 44, height: 44)
-                                .background(Color.black.opacity(0.6))
-                                .clipShape(Circle())
-                        }
-                        .padding(.top, 50)
-                        .padding(.leading, 20)
-
-                        Spacer()
+            VStack {
+                HStack {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .foregroundStyle(.white)
+                            .font(.system(size: 20, weight: .bold))
+                            .frame(width: 44, height: 44)
+                            .background(Color.black.opacity(0.6))
+                            .clipShape(Circle())
                     }
+                    .padding(.top, 16)
+                    .padding(.leading, 20)
 
                     Spacer()
-
-                    Button {
-                        pasteAction()
-                    } label: {
-                        Text("Paste Address")
-                            .padding()
-                            .foregroundStyle(Color(uiColor: .label))
-                            .background(Color(uiColor: .systemBackground).opacity(0.5))
-                            .clipShape(Capsule())
-                    }
-                    .padding(.bottom, geometry.safeAreaInsets.bottom + 40)
                 }
+
+                Spacer()
+
+                Button {
+                    pasteAction()
+                } label: {
+                    Text(pasteTitle)
+                        .padding()
+                        .foregroundStyle(Color(uiColor: .label))
+                        .background(Color(uiColor: .systemBackground).opacity(0.5))
+                        .clipShape(Capsule())
+                }
+                .padding(.bottom, 40)
             }
         }
         .navigationBarHidden(true)
-        .edgesIgnoringSafeArea(.all)
     }
 }
 

@@ -120,7 +120,6 @@ struct TransactionDetailView: View {
                             .fontWeight(.semibold)
                             .foregroundStyle(.primary)
                     }
-                    Spacer()
                 }
                 Button {
                     UIPasteboard.general.string = "\(txDetails.txid)"

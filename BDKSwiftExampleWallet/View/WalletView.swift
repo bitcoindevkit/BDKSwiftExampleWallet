@@ -20,6 +20,8 @@ struct WalletView: View {
     @State private var showReceiveView = false
     @State private var showSettingsView = false
     @State private var showingFormatMenu = false
+    // Read from the scene's height so it follows folds and rotation.
+    @State private var isShortContainer = false
 
     var body: some View {
 
@@ -66,7 +68,9 @@ struct WalletView: View {
 
                         TransactionListView(
                             viewModel: .init(),
-                            transactions: viewModel.recentTransactions,
+                            transactions: viewModel.recentTransactions(
+                                limit: isShortContainer ? 4 : 5
+                            ),
                             walletSyncState: viewModel.walletSyncState,
                             format: balanceFormat,
                             fiatPrice: viewModel.price
@@ -137,6 +141,9 @@ struct WalletView: View {
                     kyotoLastHeight = Int(newValue)
                 }
             }
+            .onContainerHeight(below: .compactContainerHeight) { isShort in
+                isShortContainer = isShort
+            }
 
         }
         .navigationDestination(isPresented: $showAllTransactions) {
@@ -178,10 +185,10 @@ struct WalletView: View {
                 )
             }
         ) {
-            ReceiveView(viewModel: .init())
+            ReceiveSheet()
         }
         .sheet(isPresented: $showSettingsView) {
-            SettingsView(viewModel: .init())
+            SettingsSheet()
         }
         .alert(isPresented: $viewModel.showingWalletViewErrorAlert) {
             Alert(
@@ -240,6 +247,26 @@ extension WalletView {
         viewModel.isKyotoClient
             && viewModel.needsFullScan
             && viewModel.walletSyncState == .syncing
+    }
+}
+
+/// Owns the Receive sheet's model for as long as the sheet is open, so a redraw
+/// of the view presenting it (a sync update, a fold or rotation) does not swap
+/// in a new, empty one.
+private struct ReceiveSheet: View {
+    @State private var viewModel = ReceiveViewModel()
+
+    var body: some View {
+        ReceiveView(viewModel: viewModel)
+    }
+}
+
+/// Owns the Settings sheet's model, for the same reason.
+private struct SettingsSheet: View {
+    @StateObject private var viewModel = SettingsViewModel()
+
+    var body: some View {
+        SettingsView(viewModel: viewModel)
     }
 }
 

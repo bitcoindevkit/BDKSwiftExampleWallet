@@ -15,9 +15,9 @@ struct SettingsView: View {
     @State private var isSeedPresented = false
     @State private var showingDeleteSeedConfirmation = false
     @State private var showingShowSeedConfirmation = false
-    var isSmallDevice: Bool {
-        UIScreen.main.isPhoneSE
-    }
+    // The recovery sheet's medium detent is too short for the seed grid on a
+    // short scene (iPhone SE, iPhone Duo), so those get the large detent only.
+    @State private var isShortContainer = false
     private var isKyotoClient: Bool {
         viewModel.bdkClient.getClientType() == .kyoto
     }
@@ -127,9 +127,12 @@ struct SettingsView: View {
             .padding(.top, 40.0)
 
         }
+        .onContainerHeight(below: .compactContainerHeight) { isShort in
+            isShortContainer = isShort
+        }
         .sheet(isPresented: $isSeedPresented) {
-            WalletRecoveryView(viewModel: .init())
-                .presentationDetents(isSmallDevice ? [.large] : [.medium, .large])
+            WalletRecoverySheet()
+                .presentationDetents(isShortContainer ? [.large] : [.medium, .large])
                 .presentationDragIndicator(.visible)
         }
         .alert(
@@ -160,6 +163,17 @@ struct SettingsView: View {
                 }
             )
         }
+    }
+}
+
+/// Owns the recovery sheet's model for as long as the sheet is open. A redraw of
+/// Settings (a resize or a sync update) does not swap in a new, empty one, and
+/// the seed is released when the sheet closes.
+private struct WalletRecoverySheet: View {
+    @State private var viewModel = WalletRecoveryViewModel()
+
+    var body: some View {
+        WalletRecoveryView(viewModel: viewModel)
     }
 }
 
