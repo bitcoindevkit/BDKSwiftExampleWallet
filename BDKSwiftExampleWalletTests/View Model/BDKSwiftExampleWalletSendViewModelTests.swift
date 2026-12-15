@@ -124,8 +124,10 @@ final class BDKSwiftExampleWalletSendViewModelTests: XCTestCase {
             feeRate: 17
         )
 
-        await viewModel.send()
+        let sent = await viewModel.send()
 
+        XCTAssertFalse(sent)
+        XCTAssertFalse(viewModel.isSending)
         XCTAssertNotNil(viewModel.buildTransactionViewError)
         XCTAssertTrue(viewModel.showingBuildTransactionViewErrorAlert)
         XCTAssertNil(viewModel.broadcastTxid)
@@ -154,6 +156,57 @@ final class BDKSwiftExampleWalletSendViewModelTests: XCTestCase {
         XCTAssertEqual(sentTxid, reviewedTxid)
         XCTAssertEqual(viewModel.broadcastTxid.map { "\($0)" }, "\(broadcastTxid)")
         XCTAssertNil(viewModel.buildTransactionViewError)
+    }
+
+    @MainActor
+    func testSendIgnoresRepeatedTapsDuringAndAfterBroadcast() async throws {
+        let (started, start) = AsyncStream<Void>.makeStream()
+        let (released, release) = AsyncStream<Void>.makeStream()
+        let broadcastTxid = try Txid.fromString(hex: String.mockHashHex)
+        let lock = NSLock()
+        var broadcasts = 0
+        let viewModel = BuildTransactionViewModel(
+            bdkClient: makeBDKClient(send: { _ in
+                let first = lock.withLock {
+                    broadcasts += 1
+                    return broadcasts == 1
+                }
+                guard first else { throw TestSendError.failed }
+                start.yield()
+                for await _ in released { break }
+                return broadcastTxid
+            })
+        )
+        viewModel.buildTransaction(
+            address: "tb1pxg0lakl0x4jee73f38m334qsma7mn2yv764x9an5ylht6tx8ccdsxtktrt",
+            amount: 100_000,
+            feeRate: 17
+        )
+
+        XCTAssertTrue(viewModel.canSend)
+        let firstSend = Task {
+            defer { start.finish() }
+            return await viewModel.send()
+        }
+        for await _ in started { break }
+        XCTAssertTrue(viewModel.isSending)
+        XCTAssertFalse(viewModel.canSend)
+        let overlapping = await viewModel.send()
+        XCTAssertFalse(overlapping)
+        XCTAssertFalse(viewModel.showingBuildTransactionViewErrorAlert)
+
+        release.finish()
+        let sent = await firstSend.value
+        XCTAssertTrue(sent)
+        XCTAssertFalse(viewModel.isSending)
+        // The button is still on screen briefly before the success checkmark appears.
+        XCTAssertFalse(viewModel.canSend)
+        let repeated = await viewModel.send()
+        XCTAssertFalse(repeated)
+        XCTAssertEqual(broadcasts, 1)
+        XCTAssertEqual(viewModel.broadcastTxid?.description, broadcastTxid.description)
+        XCTAssertNil(viewModel.buildTransactionViewError)
+        XCTAssertFalse(viewModel.showingBuildTransactionViewErrorAlert)
     }
 
     @MainActor
