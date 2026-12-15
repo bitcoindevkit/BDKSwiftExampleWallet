@@ -14,6 +14,7 @@ class BuildTransactionViewModel {
     let bdkClient: BDKClient
 
     var broadcastTxid: Txid?
+    private(set) var isSending = false
     var buildTransactionViewError: AppError?
     var calculateFee: String?
     var psbt: Psbt?
@@ -69,18 +70,28 @@ class BuildTransactionViewModel {
         }
     }
 
-    func send() async {
+    var canSend: Bool {
+        !isSending && broadcastTxid == nil
+    }
+
+    @discardableResult
+    func send() async -> Bool {
+        guard canSend else { return false }
+        buildTransactionViewError = nil
         guard let psbt = self.psbt else {
             self.buildTransactionViewError = .generic(message: "No transaction to send")
             self.showingBuildTransactionViewErrorAlert = true
-            return
+            return false
         }
+        isSending = true
+        defer { isSending = false }
         do {
             self.broadcastTxid = try await bdkClient.send(psbt)
             NotificationCenter.default.post(
                 name: .transactionSent,
                 object: nil
             )
+            return true
         } catch let error as EsploraError {
             self.buildTransactionViewError = .generic(message: error.localizedDescription)
             self.showingBuildTransactionViewErrorAlert = true
@@ -94,6 +105,7 @@ class BuildTransactionViewModel {
             self.buildTransactionViewError = .generic(message: error.localizedDescription)
             self.showingBuildTransactionViewErrorAlert = true
         }
+        return false
     }
 
 }

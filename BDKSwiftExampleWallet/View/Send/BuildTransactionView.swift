@@ -117,28 +117,15 @@ struct BuildTransactionView: View {
 
                     if !isSent {
                         Button {
-                            viewModel.buildTransactionViewError = nil
-                            isError = false
                             Task { @MainActor in
-                                await viewModel.send()
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                                    if self.viewModel.buildTransactionViewError == nil {
-                                        self.isSent = true
-                                        DispatchQueue.main.asyncAfter(
-                                            deadline: .now() + 1.5
-                                        ) {
-                                            self.navigationPath.removeLast(
-                                                self.navigationPath.count
-                                            )
-                                        }
-                                    } else {
-                                        self.isSent = false
-                                        self.isError = true
-                                    }
-                                }
+                                guard await viewModel.send() else { return }
+                                try? await Task.sleep(for: .seconds(1))
+                                isSent = true
+                                try? await Task.sleep(for: .seconds(1.5))
+                                navigationPath.removeLast(navigationPath.count)
                             }
                         } label: {
-                            Text("Send")
+                            Text(viewModel.isSending ? "Sending…" : "Send")
                                 .bold()
                                 .frame(maxWidth: .infinity)
                                 .padding(.all, 8)
@@ -157,8 +144,8 @@ struct BuildTransactionView: View {
                                 )
                         )
                         .padding()
-                        .accessibilityLabel("Send Transaction")
-                        .disabled(isError)
+                        .accessibilityLabel(viewModel.isSending ? "Sending…" : "Send Transaction")
+                        .disabled(isError || !viewModel.canSend)
 
                     } else if isSent && !isError {
                         VStack {
